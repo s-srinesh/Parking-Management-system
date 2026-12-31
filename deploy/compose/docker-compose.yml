@@ -73,8 +73,9 @@ services:
       - no-new-privileges:true
 
   # 5. MongoDB Database (strictly isolated internal network)
+  # Note: mongo:4.4 is used because the target server CPU lacks AVX support (required by MongoDB 5.0+).
   mongo:
-    image: mongo:7.0
+    image: mongo:4.4
     container_name: parking-mongodb
     restart: unless-stopped
     expose:
@@ -88,7 +89,7 @@ services:
     networks:
       - db-net
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongo", "--quiet", "mongodb://127.0.0.1:27017/admin", "--eval", "db.adminCommand('ping').ok"]
       interval: 10s
       timeout: 5s
       retries: 5
