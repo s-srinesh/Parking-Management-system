@@ -43,9 +43,25 @@ pipeline {
                 withCredentials([sshUserPrivateKey(credentialsId: "${VM_SSH_CRED_ID}", keyFileVariable: 'SSH_KEY')]) {
                     sh '''
                         set -e
-                        ssh -p "$TARGET_SSH_PORT" -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 \
+                        ssh -p "$TARGET_SSH_PORT" -i "$SSH_KEY" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=20 \
                             "${TARGET_USER}@${TARGET_HOST}" 'bash -s' << 'REMOTE_SCRIPT'
 set -e
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    echo "Docker & Docker Compose already installed and running."
+    docker --version
+    docker compose version
+    exit 0
+fi
+
+if ! sudo -n true 2>/dev/null; then
+    echo "ERROR: Docker is not ready and '$(whoami)' requires a sudo password." >&2
+    echo "Run these commands once on the server, then re-run Jenkins:" >&2
+    echo "  curl -fsSL https://get.docker.com | sudo sh" >&2
+    echo "  sudo systemctl enable --now docker" >&2
+    echo "  sudo usermod -aG docker $(whoami)" >&2
+    exit 1
+fi
+
 if ! command -v docker >/dev/null 2>&1; then
     echo "Installing Docker..."
     curl -fsSL https://get.docker.com -o get-docker.sh
@@ -63,7 +79,6 @@ if ! id -nG "$(whoami)" | grep -qw docker; then
 fi
 sudo docker --version
 sudo docker compose version
-sudo systemctl is-active docker
 REMOTE_SCRIPT
                     '''
                 }
