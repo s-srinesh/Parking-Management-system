@@ -1,0 +1,19 @@
+# Cloudflare Tunnel Configuration (Zero-Trust / Recommended)
+#
+# In production, `cloudflared` runs in Docker using the remotely-managed
+# CLOUDFLARE_TUNNEL_TOKEN stored in Jenkins Credentials / .env.
+#
+# Public Hostname configured in Cloudflare Zero Trust Dashboard:
+#   - Hostname: <your-domain> (e.g. parking.example.com)
+#   - Service Type: HTTP
+#   - Service URL: http://nginx:80
+#
+# Do NOT create a hostname pointing to `backend:5000` or `mongo:27017`.
+#
+# --- Optional: Locally-managed tunnel template (do NOT commit real credentials) ---
+# tunnel: <TUNNEL_UUID>
+# credentials-file: /etc/cloudflared/credentials.json
+# ingress:
+#   - hostname: <your-domain>
+#     service: http://nginx:80
+#   - service: http_status:404
