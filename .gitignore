@@ -3,9 +3,6 @@
 .env.*
 !.env.example
 *.env
-deploy/env/.env
-deploy/env/*.env
-!deploy/env/.env.example
 
 # SSH keys, certificates, and credentials
 *.pem
@@ -16,9 +13,9 @@ deploy/env/*.env
 id_rsa*
 id_ed25519*
 credentials.json
-deploy/docker/cloudflare/credentials.json
-deploy/docker/cloudflare/config.yml
-deploy/docker/cloudflare/*.json
+deploy/cloudflare/credentials.json
+deploy/cloudflare/config.yml
+deploy/cloudflare/*.json
 
 # Dependencies & build artifacts
 node_modules/

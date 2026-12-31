@@ -3,7 +3,7 @@ FROM node:20-alpine AS deps
 
 WORKDIR /usr/src/app
 
-COPY package*.json ./
+COPY backend/package*.json ./
 RUN npm ci --omit=dev || npm install --omit=dev
 
 # Stage 2: Minimal production runtime running as non-root user
@@ -12,11 +12,9 @@ FROM node:20-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /usr/src/app
 
-# Copy production node_modules and application code
 COPY --from=deps /usr/src/app/node_modules ./node_modules
-COPY . .
+COPY backend/ ./
 
-# Run as the built-in unprivileged 'node' user
 USER node
 
 # Internal port only — NEVER publish to the host/public internet

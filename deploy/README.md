@@ -35,14 +35,14 @@ Nginx Reverse Proxy (edge-net, app-net)  [loopback 127.0.0.1:80 only]
 - Fresh Ubuntu 22.04+ server (no old VM configs or keys reused)
 - SSH user with `sudo` access and a **new** SSH key pair
 - A domain managed by Cloudflare
-- Cloudflare Tunnel created in **Zero Trust → Networks → Tunnels** routing `https://<your-domain>` → `http://nginx:80` (see [cloudflare/README.md](docker/cloudflare/README.md))
+- Cloudflare Tunnel created in **Zero Trust → Networks → Tunnels** routing `https://<your-domain>` → `http://nginx:80` (see [cloudflare/README.md](cloudflare/README.md))
 
 ---
 
 ## 2. Configure Environment Secrets
 
 ```bash
-cp deploy/env/.env.example .env
+cp .env.example .env
 chmod 600 .env
 ```
 
@@ -80,8 +80,8 @@ Then run the pipeline from [Jenkinsfile](../Jenkinsfile) with parameters:
 ## 4. Manual Deployment (Optional)
 
 ```bash
-chmod +x deploy/scripts/deploy.sh deploy/scripts/backup.sh
-./deploy/scripts/deploy.sh
+chmod +x deploy.sh scripts/backup.sh
+./deploy.sh
 ```
 
 ---
@@ -90,7 +90,7 @@ chmod +x deploy/scripts/deploy.sh deploy/scripts/backup.sh
 
 **Backup:**
 ```bash
-./deploy/scripts/backup.sh
+./scripts/backup.sh
 ```
 Creates a compressed archive in `./backups/parking_YYYYMMDD_HHMMSS.archive.gz` (ignored by Git).
 
@@ -130,13 +130,13 @@ docker port parking-frontend  # Expected: empty output
 docker port parking-nginx     # Expected: 80/tcp -> 127.0.0.1:80
 
 # 6. Verify all containers are running and healthy
-docker compose -f deploy/docker/docker-compose.yml --env-file .env ps
+docker compose -f deploy/compose/docker-compose.yml --env-file .env ps
 
 # 7. Verify backend can connect to MongoDB (check startup logs)
 docker logs --tail 30 parking-backend
 
 # 8. Verify MongoDB volume persistence across restarts
-docker compose -f deploy/docker/docker-compose.yml --env-file .env restart mongo
+docker compose -f deploy/compose/docker-compose.yml --env-file .env restart mongo
 docker volume ls | grep mongo-data
 
 # 9. Verify cloudflared tunnel is connected
@@ -146,17 +146,3 @@ docker logs --tail 30 parking-cloudflared
 git status --ignored
 git ls-files | grep -E '\.env$|\.pem$|\.key$|credentials\.json' || echo "OK: no secret files tracked"
 ```
-
----
-
-## 7. Legacy Files Note
-
-Previous deployment files remain untouched in the repository so nothing is deleted unexpectedly:
-- `docker-compose.yml` (root)
-- `.env.example` (root)
-- `backend/Dockerfile`
-- `frontend/Dockerfile`
-- `frontend/nginx.conf`
-- `.github/workflows/deploy.yml`
-
-Once you verify the new `deploy/` stack and `Jenkinsfile` on your new server, you can safely remove those old files if you no longer need them.

@@ -1,10 +1,7 @@
 FROM nginx:1.27-alpine
 
-# Remove default site configuration
 RUN rm -f /etc/nginx/conf.d/default.conf
-
-# Copy reverse proxy configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80
 

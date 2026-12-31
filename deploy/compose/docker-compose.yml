@@ -1,13 +1,12 @@
 services:
-  # ==========================================================
-  # 1. CLOUDFLARE TUNNEL (ONLY EXTERNAL ENTRY POINT)
-  #    Traffic: Cloudflare Edge -> cloudflared -> nginx:80
-  # ==========================================================
+  # 1. Cloudflare Tunnel (only external entry point)
   cloudflared:
-    image: cloudflare/cloudflared:latest
+    build:
+      context: ../..
+      dockerfile: deploy/docker/cloudflared.Dockerfile
     container_name: parking-cloudflared
     restart: unless-stopped
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN is required}
+    command: tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN:?CLOUDFLARE_TUNNEL_TOKEN is required}
     depends_on:
       nginx:
         condition: service_healthy
@@ -17,15 +16,11 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # ==========================================================
-  # 2. NGINX REVERSE PROXY (ROUTES / -> frontend, /api -> backend)
-  #    Bound ONLY to loopback (127.0.0.1) for local health checks.
-  #    External traffic arrives via Cloudflare Tunnel over edge-net.
-  # ==========================================================
+  # 2. Nginx Reverse Proxy (loopback only for local health checks)
   nginx:
     build:
-      context: ./nginx
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: deploy/docker/nginx.Dockerfile
     container_name: parking-nginx
     restart: unless-stopped
     ports:
@@ -41,13 +36,11 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # ==========================================================
-  # 3. FRONTEND (REACT SPA - INTERNAL ONLY, NO PUBLIC PORTS)
-  # ==========================================================
+  # 3. Frontend (React SPA - internal only)
   frontend:
     build:
-      context: ../../frontend
-      dockerfile: ../deploy/docker/frontend/Dockerfile
+      context: ../..
+      dockerfile: deploy/docker/frontend.Dockerfile
     container_name: parking-frontend
     restart: unless-stopped
     expose:
@@ -57,13 +50,11 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # ==========================================================
-  # 4. BACKEND API (EXPRESS - INTERNAL ONLY, NO PUBLIC PORTS)
-  # ==========================================================
+  # 4. Backend API (Express - internal only)
   backend:
     build:
-      context: ../../backend
-      dockerfile: ../deploy/docker/backend/Dockerfile
+      context: ../..
+      dockerfile: deploy/docker/backend.Dockerfile
     container_name: parking-backend
     restart: unless-stopped
     expose:
@@ -81,9 +72,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # ==========================================================
-  # 5. MONGODB DATABASE (ISOLATED INTERNAL NETWORK ONLY)
-  # ==========================================================
+  # 5. MongoDB Database (strictly isolated internal network)
   mongo:
     image: mongo:7.0
     container_name: parking-mongodb
@@ -107,12 +96,6 @@ services:
     security_opt:
       - no-new-privileges:true
 
-# ==========================================================
-# NETWORK ISOLATION
-#   edge-net : cloudflared <-> nginx
-#   app-net  : nginx <-> frontend / backend
-#   db-net   : backend <-> mongo (internal: no outbound access)
-# ==========================================================
 networks:
   edge-net:
     driver: bridge

@@ -2,10 +2,9 @@
 set -euo pipefail
 
 # Backup MongoDB database from the running Docker container
-# Usage: ./deploy/scripts/backup.sh [backup-dir] [path-to-env-file]
+# Usage: ./scripts/backup.sh [backup-dir] [path-to-env-file]
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="${1:-${PROJECT_ROOT}/backups}"
 ENV_FILE="${2:-${PROJECT_ROOT}/.env}"
 MONGO_CONTAINER="${MONGO_CONTAINER:-parking-mongodb}"
@@ -26,10 +25,8 @@ set +a
 MONGO_DATABASE="${MONGO_DATABASE:-parking}"
 
 mkdir -p "${BACKUP_DIR}"
-TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
-BACKUP_FILE="${BACKUP_DIR}/${MONGO_DATABASE}_${TIMESTAMP}.archive.gz"
+BACKUP_FILE="${BACKUP_DIR}/${MONGO_DATABASE}_$(date +%Y%m%d_%H%M%S).archive.gz"
 
-echo "==> Backing up MongoDB database '${MONGO_DATABASE}' from '${MONGO_CONTAINER}'..."
 docker exec -i "${MONGO_CONTAINER}" \
     mongodump \
     --username="${MONGO_USERNAME}" \
@@ -40,9 +37,5 @@ docker exec -i "${MONGO_CONTAINER}" \
     --gzip > "${BACKUP_FILE}"
 
 chmod 600 "${BACKUP_FILE}"
-echo "==> Backup created: ${BACKUP_FILE} ($(du -h "${BACKUP_FILE}" | cut -f1))"
-
-echo "==> Removing backups older than ${RETENTION_DAYS} days..."
 find "${BACKUP_DIR}" -type f -name "*.archive.gz" -mtime +"${RETENTION_DAYS}" -delete
-
-echo "==> Backup complete."
+echo "Backup created: ${BACKUP_FILE}"
