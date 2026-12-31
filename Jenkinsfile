@@ -47,19 +47,23 @@ pipeline {
                             "${TARGET_USER}@${TARGET_HOST}" 'bash -s' << 'REMOTE_SCRIPT'
 set -e
 if ! command -v docker >/dev/null 2>&1; then
+    echo "Installing Docker..."
     curl -fsSL https://get.docker.com -o get-docker.sh
     sudo sh get-docker.sh
     rm -f get-docker.sh
-    sudo systemctl enable --now docker
 fi
-if ! docker compose version >/dev/null 2>&1; then
-    sudo apt-get update -y && sudo apt-get install -y docker-compose-plugin
+sudo systemctl enable --now docker
+if ! sudo docker compose version >/dev/null 2>&1; then
+    echo "Installing Docker Compose plugin..."
+    sudo apt-get update -y
+    sudo apt-get install -y docker-compose-plugin
 fi
 if ! id -nG "$(whoami)" | grep -qw docker; then
     sudo usermod -aG docker "$(whoami)"
 fi
 sudo docker --version
 sudo docker compose version
+sudo systemctl is-active docker
 REMOTE_SCRIPT
                     '''
                 }
