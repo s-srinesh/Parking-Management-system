@@ -1,15 +1,12 @@
 pipeline {
     agent any
 
-    parameters {
-        string(name: 'TARGET_HOST', defaultValue: '192.168.1.130', description: 'Production server IP or hostname')
-        string(name: 'TARGET_USER', defaultValue: 'srinesh', description: 'SSH username on the production server')
-        string(name: 'TARGET_SSH_PORT', defaultValue: '22', description: 'SSH port')
-        string(name: 'TARGET_APP_DIR', defaultValue: '/home/srinesh/parking-management-system', description: 'App directory on server')
-        string(name: 'GIT_BRANCH', defaultValue: 'main', description: 'Git branch to deploy')
-    }
-
     environment {
+        TARGET_HOST           = '192.168.1.130'
+        TARGET_USER           = 'srinesh'
+        TARGET_SSH_PORT       = '22'
+        TARGET_APP_DIR        = '/home/srinesh/parking-management-system'
+        GIT_BRANCH            = 'main'
         VM_SSH_CRED_ID        = 'parking-ssh-key'
         ENV_FILE_CRED_ID      = 'parking-env'
         CF_TOKEN_CRED_ID      = 'parking-cloudflare-tunnel-token'
@@ -29,16 +26,6 @@ pipeline {
     }
 
     stages {
-        stage('Validate Deployment Parameters') {
-            steps {
-                script {
-                    if (!params.TARGET_HOST?.trim() || !params.TARGET_USER?.trim() || !params.TARGET_APP_DIR?.trim()) {
-                        error('TARGET_HOST, TARGET_USER, and TARGET_APP_DIR are required.')
-                    }
-                }
-            }
-        }
-
         stage('Verify Server SSH Connection') {
             steps {
                 withCredentials([sshUserPrivateKey(credentialsId: "${VM_SSH_CRED_ID}", keyFileVariable: 'SSH_KEY')]) {
@@ -81,7 +68,7 @@ REMOTE_SCRIPT
 
         stage('Checkout Code') {
             steps {
-                git branch: "${params.GIT_BRANCH}", url: "${GIT_URL}"
+                git branch: "${GIT_BRANCH}", url: "${GIT_URL}"
             }
         }
 
@@ -200,7 +187,7 @@ REMOTE_CHECK
             cleanWs()
         }
         success {
-            echo "Deployment SUCCEEDED | Build #${BUILD_NUMBER} | Branch: ${params.GIT_BRANCH}"
+            echo "Deployment SUCCEEDED | Build #${BUILD_NUMBER} | Branch: ${GIT_BRANCH}"
         }
         failure {
             echo "Deployment FAILED | Build #${BUILD_NUMBER}"
